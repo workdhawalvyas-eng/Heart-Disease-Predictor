@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+    <meta charset='UTF-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+    <title>Heart Disease Risk Calculator</title>
+    <!-- Tailwind CSS CDN -->
+    <script src='https://cdn.tailwindcss.com'></script>
+    <style>
+        .slider-thumb::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class='bg-slate-50 min-h-screen text-slate-800 font-sans'>
+    <div class='max-w-6xl mx-auto px-4 py-8'>
+        <!-- Header -->
+        <header class='text-center mb-10'>
+            <h1 class='text-4xl font-extrabold text-blue-900 tracking-tight'>Heart Disease Risk Predictor</h1>
+            <p class='text-slate-600 mt-2 text-lg'>Interactive simulator based on optimized Support Vector Machine classification</p>
+        </header>
+
+        <!-- Main Grid Container -->
+        <div class='grid grid-cols-1 lg:grid-cols-3 gap-8'>
+            <!-- Inputs Form Column -->
+            <div class='lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8'>
+                <h2 class='text-xl font-bold text-slate-800 mb-6 flex items-center gap-2 border-b pb-4'>
+                    <span class='text-blue-600'>📋</span> Patient Clinical Profile
+                </h2>
+                
+                <form id='predictorForm' class='space-y-6'>
+                    <!-- Split Form into Sections -->
+                    <div>
+                        <h3 class='text-sm font-semibold uppercase tracking-wider text-slate-400 mb-4'>Demographics & Vital Indicators</h3>
+                        <div class='grid grid-cols-1 md:grid-cols-2 gap-6' id='demographics-vitals'></div>
+                    </div>
+
+                    <div class='pt-6 border-t border-slate-100'>
+                        <h3 class='text-sm font-semibold uppercase tracking-wider text-slate-400 mb-4'>Active Symptoms</h3>
+                        <div class='grid grid-cols-2 md:grid-cols-3 gap-4' id='active-symptoms'></div>
+                    </div>
+
+                    <div class='pt-6 border-t border-slate-100'>
+                        <h3 class='text-sm font-semibold uppercase tracking-wider text-slate-400 mb-4'>Pre-existing Conditions & Habits</h3>
+                        <div class='grid grid-cols-2 md:grid-cols-3 gap-4' id='pre-existing'></div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Results & Dashboard Column -->
+            <div class='space-y-6'>
+                <!-- Prediction Card -->
+                <div class='bg-white rounded-2xl shadow-sm border border-slate-100 p-6 flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[300px]'>
+                    <div class='absolute inset-0 opacity-10' id='bg-glow'></div>
+                    <span class='text-5xl mb-4' id='result-icon'>🩺</span>
+                    <h3 class='text-slate-400 text-sm font-bold uppercase tracking-wider'>Diagnostic Evaluation</h3>
+                    
+                    <div class='text-4xl font-black my-3 transition-colors duration-300' id='result-label'>No Risk Detected</div>
+                    
+                    <!-- Metric Gauge Tracker -->
+                    <div class='w-full bg-slate-100 rounded-full h-4 mb-4 overflow-hidden mt-4 relative'>
+                        <div id='score-bar' class='bg-blue-600 h-full transition-all duration-300' style='width: 50%'></div>
+                    </div>
+                    
+                    <div class='text-slate-500 text-sm' id='decision-val'>Decision Value: 0.00</div>
+                    <p class='text-xs text-slate-400 mt-6 leading-relaxed'>Based on client-side math matching SVM decision margins. Positive values predict positive risk status.</p>
+                </div>
+
+                <!-- Feature Contribution Explorer -->
+                <div class='bg-white rounded-2xl shadow-sm border border-slate-100 p-6'>
+                    <h3 class='text-lg font-bold text-slate-800 mb-4 border-b pb-2 flex items-center gap-2'>
+                        <span>🔥</span> Key Risk Contributors
+                    </h3>
+                    <p class='text-xs text-slate-500 mb-4'>Top features contributing to the positive boundary index for this configuration.</p>
+                    <div id='feature-contributions' class='space-y-3'></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Decision Simulator Script -->
+    <script>
+        const modelData = {
+  "intercept": -0.10963765111057815,
+  "features": [
+    {
+      "name": "Chest_Pain",
+      "mean": 0.4992285714285714,
+      "scale": 0.499999404897605,
+      "coefficient": 0.9845033133002634,
+      "is_binary": 1
+    },
+    {
+      "name": "Shortness_of_Breath",
+      "mean": 0.5005857142857143,
+      "scale": 0.49999965693865783,
+      "coefficient": 0.8294591992772475,
+      "is_binary": 1
+    },
+    {
+      "name": "Fatigue",
+      "mean": 0.49857142857142855,
+      "scale": 0.49999795917950857,
+      "coefficient": 0.8070279618107907,
+      "is_binary": 1
+    },
+    {
+      "name": "Palpitations",
+      "mean": 0.4987285714285714,
+      "scale": 0.4999983834667746,
+      "coefficient": 0.7281490580441218,
+      "is_binary": 1
+    },
+    {
+      "name": "Dizziness",
+      "mean": 0.5014142857142857,
+      "scale": 0.4999979997919175,
+      "coefficient": 0.8031911973753796,
+      "is_binary": 1
+    },
+    {
+      "name": "Swelling",
+      "mean": 0.49892857142857144,
+      "scale": 0.4999988520394985,
+      "coefficient": 0.7947956612923963,
+      "is_binary": 1
+    },
+    {
+      "name": "Pain_Arms_Jaw_Back",
+      "mean": 0.5015,
+      "scale": 0.49999774999493746,
+      "coefficient": 0.7698761858040917,
+      "is_binary": 1
+    },
+    {
+      "name": "Cold_Sweats_Nausea",
+      "mean": 0.5024571428571428,
+      "scale": 0.49999396241252714,
+      "coefficient": 1.042145945115639,
+      "is_binary": 1
+    },
+    {
+      "name": "High_BP",
+      "mean": 0.49742857142857144,
+      "scale": 0.4999933877113797,
+      "coefficient": 0.6212575924806597,
+      "is_binary": 1
+    },
+    {
+      "name": "High_Cholesterol",
+      "mean": 0.4992142857142857,
+      "scale": 0.4999993826526801,
+      "coefficient": 0.6034440021332432,
+      "is_binary": 1
+    },
+    {
+      "name": "Diabetes",
+      "mean": 0.5006428571428572,
+      "scale": 0.49999958673452305,
+      "coefficient": 0.47232572268388673,
+      "is_binary": 1
+    },
+    {
+      "name": "Smoking",
+      "mean": 0.5029714285714286,
+      "scale": 0.49999117053428543,
+      "coefficient": 0.419846151874987,
+      "is_binary": 1
+    },
+    {
+      "name": "Obesity",
+      "mean": 0.49915714285714285,
+      "scale": 0.49999928959133194,
+      "coefficient": 0.5514775161519863,
+      "is_binary": 1
+    },
+    {
+      "name": "Sedentary_Lifestyle",
+      "mean": 0.5035428571428572,
+      "scale": 0.49998744800571276,
+      "coefficient": 0.601190971127839,
+      "is_binary": 1
+    },
+    {
+      "name": "Family_History",
+      "mean": 0.4976285714285714,
+      "scale": 0.49999437629490456,
+      "coefficient": 0.5382259312455752,
+      "is_binary": 1
+    },
+    {
+      "name": "Chronic_Stress",
+      "mean": 0.4999571428571429,
+      "scale": 0.49999999816326524,
+      "coefficient": 0.5061372979182408,
+      "is_binary": 1
+    },
+    {
+      "name": "Gender",
+      "mean": 0.5489285714285714,
+      "scale": 0.4976002360308516,
+      "coefficient": 0.34953711164158463,
+      "is_binary": 1
+    },
+    {
+      "name": "Age",
+      "mean": 54.46198571428572,
+      "scale": 16.410677205485857,
+      "coefficient": 1.31755324541875,
+      "is_binary": 0
+    }
+  ]
+};
+
+        // Categorize features
+        const vitalsList = ['Age', 'Gender'];
+        const symptomsList = ['Chest_Pain', 'Shortness_of_Breath', 'Fatigue', 'Palpitations', 'Dizziness', 'Swelling', 'Pain_Arms_Jaw_Back', 'Cold_Sweats_Nausea'];
+        const conditionsList = ['High_BP', 'High_Cholesterol', 'Diabetes', 'Smoking', 'Obesity', 'Sedentary_Lifestyle', 'Family_History', 'Chronic_Stress'];
+
+        // Helper to convert Snake Case names into pretty labels
+        function formatLabel(str) {
+            return str.replace(/_/g, ' ');
+        }
+
+        // Initialize form layout dynamically
+        function initForm() {
+            const vitalsContainer = document.getElementById('demographics-vitals');
+            const symptomsContainer = document.getElementById('active-symptoms');
+            const preExistingContainer = document.getElementById('pre-existing');
+
+            modelData.features.forEach(feat => {
+                const formattedName = formatLabel(feat.name);
+                
+                if (vitalsList.includes(feat.name)) {
+                    if (feat.name === 'Age') {
+                        // Continuous Range slider for Age
+                        vitalsContainer.innerHTML += `
+                            <div class="space-y-2">
+                                <div class="flex justify-between">
+                                    <label class="text-sm font-semibold text-slate-700">${formattedName}</label>
+                                    <span class="text-sm font-bold text-blue-600" id="age-display">45</span>
+                                </div>
+                                <input type="range" id="input-${feat.name}" min="18" max="100" value="45"
+                                    class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600 focus:outline-none">
+                            </div>`;
+                    } else if (feat.name === 'Gender') {
+                        // Gender Select block
+                        vitalsContainer.innerHTML += `
+                            <div class="space-y-2">
+                                <label class="text-sm font-semibold text-slate-700">${formattedName}</label>
+                                <select id="input-${feat.name}" class="w-full border border-slate-200 rounded-lg p-2.5 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition">
+                                    <option value="0">Female (0)</option>
+                                    <option value="1">Male (1)</option>
+                                </select>
+                            </div>`;
+                    }
+                } else if (symptomsList.includes(feat.name)) {
+                    // Checkboxes for Binary Symptoms
+                    symptomsContainer.innerHTML += `
+                        <label class="flex items-center gap-3 p-3 bg-slate-50 hover:bg-slate-100 rounded-xl cursor-pointer border border-transparent hover:border-slate-200 transition">
+                            <input type="checkbox" id="input-${feat.name}" class="w-5 h-5 accent-blue-600 rounded">
+                            <span class="text-sm font-medium text-slate-700">${formattedName}</span>
+                        </label>`;
+                } else if (conditionsList.includes(feat.name)) {
+                    // Checkboxes for binary pre-existing settings
+                    preExistingContainer.innerHTML += `
+                        <label class="flex items-center gap-3 p-3 bg-slate-50 hover:bg-slate-100 rounded-xl cursor-pointer border border-transparent hover:border-slate-200 transition">
+                            <input type="checkbox" id="input-${feat.name}" class="w-5 h-5 accent-blue-600 rounded">
+                            <span class="text-sm font-medium text-slate-700">${formattedName}</span>
+                        </label>`;
+                }
+            });
+        }
+
+        // Core Decision Calculation Pipeline
+        function runInference() {
+            let decisionScore = modelData.intercept;
+            const activeContributions = [];
+
+            modelData.features.forEach(feat => {
+                const inputElem = document.getElementById(`input-${feat.name}`);
+                let rawValue = 0;
+
+                if (feat.name === 'Age') {
+                    rawValue = parseFloat(inputElem.value);
+                    document.getElementById('age-display').innerText = rawValue;
+                } else if (feat.name === 'Gender') {
+                    rawValue = parseInt(inputElem.value);
+                } else {
+                    rawValue = inputElem.checked ? 1.0 : 0.0;
+                }
+
+                // Apply scale standardizing transformation
+                const scaledValue = (rawValue - feat.mean) / feat.scale;
+                // Calculate dot product part
+                const impact = scaledValue * feat.coefficient;
+                decisionScore += impact;
+
+                activeContributions.push({
+                    name: formatLabel(feat.name),
+                    contribution: impact
+                });
+            });
+
+            // Update HTML GUI Outputs
+            const isHighRisk = decisionScore >= 0;
+            const resultLabel = document.getElementById('result-label');
+            const resultIcon = document.getElementById('result-icon');
+            const scoreBar = document.getElementById('score-bar');
+            const bgGlow = document.getElementById('bg-glow');
+            const decisionValueLabel = document.getElementById('decision-val');
+
+            decisionValueLabel.innerText = `Decision Value: ${decisionScore.toFixed(4)}`;
+
+            // Normalize boundary representation into 0-100 range metric
+            let pctVal = 50 + (decisionScore * 10); 
+            pctVal = Math.max(5, Math.min(95, pctVal));
+            scoreBar.style.width = `${pctVal}%`;
+
+            if (isHighRisk) {
+                resultLabel.innerText = "High Risk Detected";
+                resultLabel.className = "text-4xl font-black my-3 text-red-600";
+                resultIcon.innerText = "🚨";
+                scoreBar.className = "bg-red-600 h-full transition-all duration-300";
+                bgGlow.className = "absolute inset-0 bg-red-100 opacity-20";
+            } else {
+                resultLabel.innerText = "Low / No Risk";
+                resultLabel.className = "text-4xl font-black my-3 text-emerald-600";
+                resultIcon.innerText = "🟢";
+                scoreBar.className = "bg-emerald-600 h-full transition-all duration-300";
+                bgGlow.className = "absolute inset-0 bg-emerald-100 opacity-20";
+            }
+
+            // Sort and render contribution lists
+            activeContributions.sort((a, b) => b.contribution - a.contribution);
+            const contribContainer = document.getElementById('feature-contributions');
+            contribContainer.innerHTML = '';
+
+            activeContributions.slice(0, 5).forEach(item => {
+                const sign = item.contribution >= 0 ? '+' : '';
+                const badgeColor = item.contribution >= 0 ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700';
+                contribContainer.innerHTML += `
+                    <div class="flex justify-between items-center text-sm p-2 rounded-lg ${
+                        item.contribution >= 0 ? 'bg-red-50/50' : 'bg-emerald-50/50'
+                    }">
+                        <span class="font-medium text-slate-700">${item.name}</span>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-full ${badgeColor}">${sign}${item.contribution.toFixed(2)}</span>
+                    </div>`;
+            });
+        }
+
+        // Bind listeners
+        initForm();
+        document.querySelectorAll('input, select').forEach(element => {
+            element.addEventListener('input', runInference);
+        });
+        runInference();
+    </script>
+</body>
+</html>
