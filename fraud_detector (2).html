@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Fraud Detection Sandbox</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --background: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-dark: #1f2937;
+            --text-light: #6b7280;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--background);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 650px;
+            width: 100%;
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04);
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            margin-bottom: 5px;
+            font-weight: 800;
+            font-size: 1.8rem;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--text-light);
+            margin-bottom: 30px;
+            font-size: 0.95rem;
+        }
+
+        .metric-card {
+            background: #fafafa;
+            border: 1px solid #f0f0f0;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .form-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .metric-desc {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            margin-bottom: 12px;
+            line-height: 1.3;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .gauge-container {
+            margin: 30px 0 15px 0;
+            background: #e5e7eb;
+            border-radius: 9999px;
+            height: 28px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .gauge-fill {
+            height: 100%;
+            width: 0%;
+            background-color: var(--success);
+            transition: width 0.3s ease, background-color 0.3s ease;
+        }
+
+        .gauge-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            line-height: 28px;
+            font-weight: 700;
+            color: #111827;
+            font-size: 0.9rem;
+        }
+
+        .result-box {
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            font-weight: 800;
+            font-size: 1.25rem;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+            letter-spacing: 0.5px;
+        }
+
+        .legit {
+            background-color: #d1fae5;
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        .warning {
+            background-color: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        .fraud {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Interactive Fraud Predictor</h1>
+    <p class="subtitle">Adjust risk factors to simulate transaction safety in real time.</p>
+
+    <!-- Transaction Amount -->
+    <div class="metric-card">
+        <div class="form-header">
+            <label for="Amount">Transaction Amount</label>
+            <span id="AmountVal" style="color: var(--primary); font-weight: 700;">$150</span>
+        </div>
+        <div class="metric-desc">Higher transaction sums increase basic transactional scrutiny scores.</div>
+        <input type="range" id="Amount" min="0" max="5000" value="150" step="10" oninput="updatePrediction()">
+    </div>
+
+    <!-- PCA V14 -->
+    <div class="metric-card">
+        <div class="form-header">
+            <label for="V14">Component V14 (Substructure Profile)</label>
+            <span id="V14Val" style="color: var(--primary); font-weight: 700;">0.0</span>
+        </div>
+        <div class="metric-desc">V14 tracks behavioral variations. Negative values heavily correlate with fraudulent patterns.</div>
+        <input type="range" id="V14" min="-8" max="4" value="0" step="0.1" oninput="updatePrediction()">
+    </div>
+
+    <!-- PCA V17 -->
+    <div class="metric-card">
+        <div class="form-header">
+            <label for="V17">Component V17 (Anomalous Shift Metric)</label>
+            <span id="V17Val" style="color: var(--primary); font-weight: 700;">0.0</span>
+        </div>
+        <div class="metric-desc">Strongly negative V17 scores are a common signature of synthetic pattern anomalies.</div>
+        <input type="range" id="V17" min="-8" max="4" value="0" step="0.1" oninput="updatePrediction()">
+    </div>
+
+    <!-- PCA V4 -->
+    <div class="metric-card">
+        <div class="form-header">
+            <label for="V4">Component V4 (Account Deviation Level)</label>
+            <span id="V4Val" style="color: var(--primary); font-weight: 700;">0.0</span>
+        </div>
+        <div class="metric-desc">High positive values often point to sudden increases in device-hopping frequency.</div>
+        <input type="range" id="V4" min="-4" max="8" value="0" step="0.1" oninput="updatePrediction()">
+    </div>
+
+    <!-- Gauge and Prediction Output -->
+    <div class="gauge-container">
+        <div id="gaugeFill" class="gauge-fill"></div>
+        <div id="gaugeText" class="gauge-text">Risk Level: 0%</div>
+    </div>
+
+    <div id="result" class="result-box legit">
+        ✅ APPROVED: SECURE TRANSACTION
+    </div>
+</div>
+
+<script>
+    function updatePrediction() {
+        const amount = parseFloat(document.getElementById('Amount').value);
+        const v14 = parseFloat(document.getElementById('V14').value);
+        const v17 = parseFloat(document.getElementById('V17').value);
+        const v4 = parseFloat(document.getElementById('V4').value);
+
+        document.getElementById('AmountVal').innerText = '$' + amount.toLocaleString();
+        document.getElementById('V14Val').innerText = v14.toFixed(1);
+        document.getElementById('V17Val').innerText = v17.toFixed(1);
+        document.getElementById('V4Val').innerText = v4.toFixed(1);
+
+        // Interactive risk model simulation based on feature correlation matrices
+        let risk = 8; 
+
+        if (v14 < 0) risk += Math.abs(v14) * 7.5;
+        if (v17 < 0) risk += Math.abs(v17) * 5.5;
+        if (v4 > 0) risk += v4 * 6.5;
+        if (amount > 1500) risk += 10;
+
+        risk = Math.min(Math.max(Math.round(risk), 0), 100);
+
+        const fill = document.getElementById('gaugeFill');
+        const text = document.getElementById('gaugeText');
+        const resultDiv = document.getElementById('result');
+
+        fill.style.width = risk + '%';
+        text.innerText = `Risk Level: ${risk}%`;
+
+        if (risk < 40) {
+            fill.style.backgroundColor = '#10b981';
+            resultDiv.className = 'result-box legit';
+            resultDiv.innerText = '✅ APPROVED: SECURE TRANSACTION';
+        } else if (risk < 65) {
+            fill.style.backgroundColor = '#f59e0b';
+            resultDiv.className = 'result-box warning';
+            resultDiv.innerText = '⚠️ REVIEW: SUSPICIOUS SIGNAL PATTERN';
+        } else {
+            fill.style.backgroundColor = '#ef4444';
+            resultDiv.className = 'result-box fraud';
+            resultDiv.innerText = '🚨 BLOCKED: HIGH PROBABILITY OF FRAUD';
+        }
+    }
+
+    // Initial prediction computation
+    updatePrediction();
+</script>
+
+</body>
+</html>
